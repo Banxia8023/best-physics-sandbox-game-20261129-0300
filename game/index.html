@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumble Yard — a physics sandbox</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #16283d; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { max-width: 1280px; margin: 0 auto; padding: 10px 10px 16px; }
+  header#toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    background: #22374f; border-radius: 12px; padding: 8px 10px; color: #eaf3fb;
+  }
+  header#toolbar h1 { font-size: 20px; margin: 0 10px 0 4px; letter-spacing: 0.5px; white-space: nowrap; }
+  header#toolbar h1 span { color: #ffd94d; }
+  .group { display: flex; gap: 6px; align-items: center; }
+  .sep { width: 1px; height: 26px; background: rgba(255,255,255,0.18); margin: 0 4px; }
+  button {
+    border: 1px solid rgba(255,255,255,0.22); background: #31465f; color: #eaf3fb;
+    border-radius: 8px; padding: 7px 10px; font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover { background: #3d5878; }
+  button.active { background: #ffd94d; color: #22374f; border-color: #ffd94d; font-weight: 700; }
+  label.gravity { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #c9d9e8; }
+  input[type="range"] { width: 90px; accent-color: #ffd94d; }
+  #hud {
+    display: flex; gap: 18px; align-items: center; padding: 8px 4px 0;
+    color: #c9d9e8; font-size: 14px;
+  }
+  #hud b { color: #ffd94d; }
+  #hud .spacer { flex: 1; }
+  #game {
+    display: block; width: 100%; height: auto; margin-top: 8px;
+    border-radius: 12px; background: #a8d8f8; touch-action: none;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+  #help-overlay {
+    position: fixed; inset: 0; background: rgba(10, 20, 35, 0.7);
+    display: flex; align-items: center; justify-content: center; z-index: 10;
+  }
+  #help-overlay.hidden { display: none; }
+  #help-card {
+    background: #f4f8fc; color: #22374f; border-radius: 14px; padding: 22px 26px;
+    max-width: 520px; line-height: 1.55; box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+  #help-card h2 { margin: 0 0 8px; }
+  #help-card kbd {
+    background: #22374f; color: #ffd94d; border-radius: 5px; padding: 1px 7px;
+    font-family: inherit; font-size: 13px;
+  }
+  #help-close { margin-top: 12px; }
+  footer { color: #7d94a9; font-size: 12px; padding: 10px 4px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="toolbar">
+    <h1>🧱 TUMBLE <span>YARD</span></h1>
+    <div class="group" role="toolbar" aria-label="Tools">
+      <button data-tool="grab" title="Drag parts around (1)">✋ Grab</button>
+      <button data-tool="ball" title="Drop a bouncy ball (2)">🔴 Ball</button>
+      <button data-tool="box" title="Drop a box (3)">🟧 Box</button>
+      <button data-tool="plank" title="Drop a plank (4)">🪵 Plank</button>
+      <button data-tool="wheel" title="Drop a big wheel (5)">⭕ Wheel</button>
+      <button data-tool="bomb" title="Blow things up (6)">💥 Bomb</button>
+      <button data-tool="pin" title="Pin a part in place, or free it (7)">📌 Pin</button>
+      <button data-tool="erase" title="Remove a part (8)">🧽 Erase</button>
+    </div>
+    <div class="sep"></div>
+    <div class="group" role="toolbar" aria-label="Scenes">
+      <button data-preset="tower">Tower</button>
+      <button data-preset="bridge">Bridge</button>
+      <button data-preset="dominoes">Dominoes</button>
+      <button data-preset="cannon">Cannon</button>
+      <button id="cannon-btn" title="Fire the cannon (loads the Cannon scene)">💣 Fire!</button>
+    </div>
+    <div class="sep"></div>
+    <div class="group">
+      <button id="pause-btn">⏸ Pause</button>
+      <button id="slow-btn" title="Slow motion">🐢 Slow-mo</button>
+      <label class="gravity">Gravity <input id="gravity" type="range" min="0" max="2" step="0.1" value="1"> <span id="gravity-val">100%</span></label>
+      <button id="clear-btn" title="Clear the yard (C)">🗑 Clear</button>
+      <button id="sound-btn">🔊 Sound</button>
+      <button id="help-btn">❓ How to play</button>
+    </div>
+  </header>
+  <div id="hud">
+    <span><b id="score">Score 0</b></span>
+    <span id="targets">★ 0/0</span>
+    <span id="bodies">0 bodies</span>
+    <span class="spacer"></span>
+    <span id="fps"></span>
+  </div>
+  <canvas id="game" width="1280" height="800"></canvas>
+  <footer>Build with the toolbar, then knock it down. Gold stars are worth 25 points each when knocked off their perch. Keys 1–8 pick a tool, Space pauses, C clears.</footer>
+</div>
+<div id="help-overlay" class="hidden">
+  <div id="help-card">
+    <h2>How to play Tumble Yard</h2>
+    <p><b>Build:</b> pick Ball, Box, Plank or Wheel and click anywhere to drop parts. Stack a tower, span a bridge, line up dominoes.</p>
+    <p><b>Play:</b> Grab drags parts around — fling them to smash things. Bomb blows a hole in your build. Pin freezes a part in mid-air (click again to free it). Erase removes one.</p>
+    <p><b>Score:</b> knock the gold stars off their perches — each one is worth 25 points. The Cannon scene lets you shoot for them.</p>
+    <p><b>Keys:</b> <kbd>1</kbd>–<kbd>8</kbd> pick a tool, <kbd>Space</kbd> pauses, <kbd>C</kbd> clears the yard. The gravity slider works mid-collapse.</p>
+    <button id="help-close">Got it</button>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
